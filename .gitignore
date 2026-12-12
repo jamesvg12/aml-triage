@@ -13,3 +13,7 @@ __pycache__/
 reports/*.parquet
 reports/metrics.json
 reports/score_run.json
+*:Zone.Identifier
+*.mp4
+*.pptx
+*.docx
