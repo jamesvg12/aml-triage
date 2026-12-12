@@ -4,23 +4,33 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aml-triage"
-version = "0.1.0"
+version = "0.3.0"
 description = "Graph-based AML account triage (ARI3217 Task 01): the given model, packaged."
 requires-python = ">=3.11"
 dependencies = [
   "pandas", "pyarrow", "networkx", "scipy", "scikit-learn", "lightgbm",
   "kagglehub", "pyyaml", "python-dotenv", "joblib",
+  "mlflow-skinny==3.17.2",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "jupyter", "matplotlib"]
+dev = ["pytest", "jupyter", "matplotlib", "ruff>=0.15", "pandera>=0.30"]
 
 [project.scripts]
 aml-train = "aml_triage.cli:main"
 aml-score = "aml_triage.score:main"
+aml-validate = "aml_triage.validate:main"
+aml-gate = "aml_triage.gate:main"
+aml-registry = "aml_triage.registry:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+[tool.ruff]
+line-length = 125
+
+[tool.ruff.lint]
+# Pinned rule set, so a ruff upgrade cannot change what the pipeline checks.
+select = ["E4", "E7", "E9", "F"]

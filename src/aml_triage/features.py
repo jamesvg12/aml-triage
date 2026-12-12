@@ -32,7 +32,8 @@ def structural_table(G: nx.DiGraph, struct: pd.DataFrame, seed: int, run_louvain
     """Section 7's structural features: Section 5's signals plus degrees, PageRank, k-core, component/community size."""
     nodes = list(G.nodes())
     st = struct.copy()
-    st["in_deg"] = pd.Series(dict(G.in_degree())); st["out_deg"] = pd.Series(dict(G.out_degree()))
+    st["in_deg"] = pd.Series(dict(G.in_degree()))
+    st["out_deg"] = pd.Series(dict(G.out_degree()))
     st["pagerank"] = pd.Series(nx.pagerank(G, weight="usd"))
     Gu = G.to_undirected()
     st["core"] = pd.Series(nx.core_number(Gu))
@@ -76,12 +77,15 @@ def account_table(d: pd.DataFrame) -> pd.DataFrame:
     fi_d = ns.groupby(["to_acct", "day"], observed=True).from_acct.nunique()
     s["max_fan_out_day"] = fo_d.groupby(level=0).max().reindex(nl).fillna(0).values
     s["max_fan_in_day"] = fi_d.groupby(level=0).max().reindex(nl).fillna(0).values
-    fi_ = fi_d[fi_d >= 4].reset_index(); fo_ = fo_d[fo_d >= 4].reset_index()   # k = 4, as in Section 5
-    fi_.columns = ["acct", "day", "fi"]; fo_.columns = ["acct", "day", "fo"]
+    fi_ = fi_d[fi_d >= 4].reset_index()
+    fo_ = fo_d[fo_d >= 4].reset_index()   # k = 4, as in Section 5
+    fi_.columns = ["acct", "day", "fi"]
+    fo_.columns = ["acct", "day", "fo"]
     gs_ = pd.concat([fi_.merge(fo_, on=["acct", "day"]),
                      fi_.merge(fo_.assign(day=fo_.day - pd.Timedelta(days=1)), on=["acct", "day"])]).acct.unique()
     s["gather_scatter"] = s.index.isin(gs_).astype(int)
-    s["in_deg"] = pd.Series(dict(g.in_degree())); s["out_deg"] = pd.Series(dict(g.out_degree()))
+    s["in_deg"] = pd.Series(dict(g.in_degree()))
+    s["out_deg"] = pd.Series(dict(g.out_degree()))
     s["pagerank"] = pd.Series(nx.pagerank(g, weight="usd"))
     s["core"] = pd.Series(nx.core_number(g.to_undirected()))
     cm = {n: j for j, c in enumerate(nx.weakly_connected_components(g)) for n in c}

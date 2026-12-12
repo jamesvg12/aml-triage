@@ -30,6 +30,22 @@ services:
     volumes:
       - ./monitoring/grafana/datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
 
+  mlflow:
+    # Entry 2 (Session 6): tracking server and model registry. UI on http://localhost:5000
+    build: ./mlflow
+    image: aml-mlflow:3.17.2
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000 --workers 1
+      --backend-store-uri postgresql://aml:${POSTGRES_PASSWORD}@db:5432/mlflow
+      --artifacts-destination /mlartifacts
+      --allowed-hosts "localhost:*,127.0.0.1:*,mlflow:*"
+    environment:
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+    ports: [ "5000:5000" ]
+    volumes:
+      - mlflow-artifacts:/mlartifacts
+    depends_on: [ db ]
+
   scorer:
     # the nightly batch job: `docker compose run --rm scorer`
     build: .
@@ -47,3 +63,4 @@ services:
 
 volumes:
   pgdata:
+  mlflow-artifacts:

@@ -58,11 +58,16 @@ def summary(y, p, name, capacity):
 
 def motif(r):
     tags = []
-    if r.three_cycle > 0: tags.append("3-cycle")
-    if r.two_cycle > 0: tags.append("2-cycle")
-    if r.gather_scatter: tags.append("gather-scatter")
-    if r.max_fan_out_day >= 8: tags.append(f"fan-out {int(r.max_fan_out_day)}/day")
-    if r.max_fan_in_day >= 8: tags.append(f"fan-in {int(r.max_fan_in_day)}/day")
+    if r.three_cycle > 0:
+        tags.append("3-cycle")
+    if r.two_cycle > 0:
+        tags.append("2-cycle")
+    if r.gather_scatter:
+        tags.append("gather-scatter")
+    if r.max_fan_out_day >= 8:
+        tags.append(f"fan-out {int(r.max_fan_out_day)}/day")
+    if r.max_fan_in_day >= 8:
+        tags.append(f"fan-in {int(r.max_fan_in_day)}/day")
     return ", ".join(tags) or "no simple motif (model-only)"
 
 

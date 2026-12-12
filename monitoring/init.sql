@@ -21,3 +21,5 @@ CREATE TABLE IF NOT EXISTS score_runs (
     accounts_per_s        double precision,
     queue_true_laundering integer
 );
+-- Entry 2: the MLflow server's own database (on an existing volume: docker compose exec db createdb -U aml mlflow)
+CREATE DATABASE mlflow;

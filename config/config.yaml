@@ -15,3 +15,20 @@ run_louvain: true             # community detection, about 80 s
 
 # Relative to the repo root. Overridden by DATASETS_TASKS_DATA in .env.
 data_dir: data
+# ---- Entry 2 (Session 5): the frozen forward holdout and the quality gate ----
+# The model trains on [train_start, holdout_start) and is gated on [holdout_start, window_end).
+train_start: "2022-09-01"
+holdout_start: "2022-09-06"   # the later window of the task card's forward split (days 6-10)
+# SHA-256 of the holdout transactions. If the data no longer matches, the gate refuses to run (exit 2).
+# Print it once with `make freeze`, paste it here, commit. Never update it to match a changed file.
+holdout_sha256: "3164876c3508a513a8b55f445fe0a91ebfb74fc48a85cf1aecc32ad7576728d3"
+# Metrics available: auprc, roc_auc, precision_at_k, recall_at_k (k = analyst_capacity)
+gate_metric: "auprc"
+gate_threshold: 0.09           # set in the ADR (docs/adr/0001-gate-metric.md) before you read the score
+bootstrap_rounds: 1000
+
+# ---- Entry 2 (Session 6): MLflow. MLFLOW_TRACKING_URI in .env overrides tracking_uri; "none" turns tracking off.
+mlflow:
+  tracking_uri: "http://localhost:5000"
+  experiment: "aml_triage"
+  model_name: "aml_triage"

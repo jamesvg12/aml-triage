@@ -17,3 +17,7 @@ reports/score_run.json
 *.mp4
 *.pptx
 *.docx
+mlruns/
+mlartifacts/
+.ruff_cache/
+reports/gate_*.json

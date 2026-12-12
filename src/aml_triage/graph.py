@@ -37,8 +37,10 @@ def structural_signals(tx: pd.DataFrame, G: nx.DiGraph, k: int = 4) -> pd.DataFr
     struct["max_fan_in_day"] = fan_in_day.groupby(level=0).max().reindex(nodes).fillna(0).values
 
     # gather-scatter: fan-in >= k on day d and fan-out >= k on day d or d+1
-    fi = fan_in_day[fan_in_day >= k].reset_index(); fo = fan_out_day[fan_out_day >= k].reset_index()
-    fi.columns = ["acct", "day", "fi"]; fo.columns = ["acct", "day", "fo"]
+    fi = fan_in_day[fan_in_day >= k].reset_index()
+    fo = fan_out_day[fan_out_day >= k].reset_index()
+    fi.columns = ["acct", "day", "fi"]
+    fo.columns = ["acct", "day", "fo"]
     fo_next = fo.assign(day=fo.day - pd.Timedelta(days=1))
     gs = pd.concat([fi.merge(fo, on=["acct", "day"]), fi.merge(fo_next, on=["acct", "day"])]).acct.unique()
     struct["gather_scatter"] = struct.index.isin(gs).astype(int)

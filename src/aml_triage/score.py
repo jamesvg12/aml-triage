@@ -23,10 +23,21 @@ from .train import motif
 log = logging.getLogger("aml_triage")
 
 
-def score_window(cfg, model_path, start=None, end=None):
+def load_registered(uri, cfg):
+    """Entry 2: a registry alias such as models:/aml_triage@champion, resolved to the version it points at."""
+    import mlflow
+    import mlflow.lightgbm
+    mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", cfg.mlflow["tracking_uri"]))
+    name, alias = uri.removeprefix("models:/").split("@")
+    version = mlflow.MlflowClient().get_model_version_by_alias(name, alias).version
+    model = mlflow.lightgbm.load_model(f"models:/{name}/{version}")
+    return {"model": model, "features": list(model.feature_name_), "version": f"{name}/{version}"}
+
+
+def score_window(cfg, model_path, start=None, end=None, model_uri=None):
     """Score every account active in [start, end) (default: the configured window)."""
     timings = {}
-    bundle = joblib.load(model_path)
+    bundle = load_registered(model_uri, cfg) if model_uri else joblib.load(model_path)
     model, cols = bundle["model"], bundle["features"]
     if start or end:
         cfg = dataclasses.replace(cfg, window_start=pd.Timestamp(start) if start else cfg.window_start,
@@ -42,7 +53,11 @@ def score_window(cfg, model_path, start=None, end=None):
     t = time.time()
     acct, PROFILE, STRUCT = account_features(tx, G, struct, laundering_accounts(tx), cfg.seed, cfg.run_louvain)
     timings["features_s"] = time.time() - t
-    if PROFILE + STRUCT != cols:
+    if model_uri:                       # the registered forward model has no community-size feature
+        missing = set(cols) - set(PROFILE + STRUCT)
+        if missing:
+            raise ValueError(f"registered model needs features scoring did not build: {sorted(missing)}")
+    elif PROFILE + STRUCT != cols:
         raise ValueError(f"feature mismatch: model expects {cols}, scoring built {PROFILE + STRUCT}")
     t = time.time()
     acct["score"] = model.predict_proba(acct[cols])[:, 1]
@@ -58,6 +73,8 @@ def main(argv=None) -> int:
     ap.add_argument("--model", default=None, help="default: <repo>/models/model.joblib")
     ap.add_argument("--start", default=None, help="window start (YYYY-MM-DD), default from config")
     ap.add_argument("--end", default=None, help="window end, exclusive, default from config")
+    ap.add_argument("--model-uri", default=os.environ.get("MODEL_URI"),
+                    help="registry alias, e.g. models:/aml_triage@champion (overrides --model)")
     ap.add_argument("--db-url", default=os.environ.get("DATABASE_URL"), help="Postgres DSN for the prediction log")
     ap.add_argument("--pushgateway", default=os.environ.get("PUSHGATEWAY_URL"), help="host:port of the Pushgateway")
     args = ap.parse_args(argv)
@@ -65,17 +82,22 @@ def main(argv=None) -> int:
     try:
         t0 = time.time()
         root = Path(args.config).resolve().parent.parent
-        reports = root / "reports"; reports.mkdir(exist_ok=True)
+        reports = root / "reports"
+        reports.mkdir(exist_ok=True)
         model_path = Path(args.model) if args.model else root / "models" / "model.joblib"
         cfg = load_config(args.config)
-        scored, bundle, timings, n_tx, tx_per_day, cfg = score_window(cfg, model_path, args.start, args.end)
+        scored, bundle, timings, n_tx, tx_per_day, cfg = score_window(cfg, model_path, args.start, args.end,
+                                                                     args.model_uri)
         queue = scored.head(cfg.analyst_capacity).copy()
         queue["why"] = queue.apply(motif, axis=1)
         scored[["score", "rank", "y"]].to_parquet(reports / "scores.parquet")
         queue[["rank", "score", "y", "why", "in_deg", "out_deg", "usd_in", "usd_out"]].to_csv(reports / "queue_scored.csv")
-        model_sha = hashlib.sha256(model_path.read_bytes()).hexdigest()[:12]
+        if args.model_uri:
+            model_version = bundle["version"]                  # e.g. aml_triage/2, from the champion alias
+        else:
+            model_version = f"{bundle['git_commit'][:8]}-{hashlib.sha256(model_path.read_bytes()).hexdigest()[:12]}"
         run = {"run_id": str(uuid.uuid4()), "scored_at": datetime.now(timezone.utc).isoformat(),
-               "model_version": f"{bundle['git_commit'][:8]}-{model_sha}",
+               "model_version": model_version,
                "window": [str(cfg.window_start.date()), str(cfg.window_end.date())],
                "transactions": n_tx, "accounts_scored": len(scored),
                "queue_true_laundering": int(queue.y.sum()), "timings": timings}

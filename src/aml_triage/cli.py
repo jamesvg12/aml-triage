@@ -32,7 +32,8 @@ def run(config_path: str, skip_forward: bool = False) -> dict:
     cfg = load_config(config_path)
     root = Path(config_path).resolve().parent.parent
     reports, models = root / "reports", root / "models"
-    reports.mkdir(exist_ok=True); models.mkdir(exist_ok=True)
+    reports.mkdir(exist_ok=True)
+    models.mkdir(exist_ok=True)
 
     t = time.time()
     tx = prepare(load_transactions(cfg), cfg)
@@ -67,7 +68,8 @@ def run(config_path: str, skip_forward: bool = False) -> dict:
 
     forward = {}
     if not skip_forward:
-        del G, struct; gc.collect()           # as in the notebook: free Sections 5-7's working copies
+        del G, struct
+        gc.collect()   # as in the notebook: free Sections 5-7's working copies
         t = time.time()
         fwd_cols = [c for c in PROFILE + STRUCT if c != "log_community_size"]   # Louvain left out on both sides
         _, p_naive, _ = fit_eval(acct, idx_tr, idx_te, fwd_cols, "transductive, no community size", cfg.seed)

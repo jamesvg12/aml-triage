@@ -1,0 +1,29 @@
+# Entry 2 (Session 5): GitHub runs the same `make ci` you run locally, on every push and pull request.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  ci:
+    runs-on: ubuntu-latest        # a fresh machine for every run, thrown away afterwards
+    timeout-minutes: 40
+    env:
+      MLFLOW_TRACKING_URI: none   # CI gates; it never records runs or registers models
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: make install
+      # The 454 MB dataset is never committed. The parquet cache is kept between runs; on a miss it is
+      # downloaded from Kaggle with the KAGGLE_API_TOKEN repository secret (masked in the log).
+      - uses: actions/cache@v4
+        with:
+          path: data/processed
+          key: hi-small-parquet-v1
+      - run: make ci
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
