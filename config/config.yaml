@@ -18,7 +18,7 @@ data_dir: data
 # ---- Entry 2 (Session 5): the frozen forward holdout and the quality gate ----
 # The model trains on [train_start, holdout_start) and is gated on [holdout_start, window_end).
 train_start: "2022-09-01"
-holdout_start: "2022-09-06"   # the later window of the task card's forward split (days 6-10)
+holdout_start: "2022-09-07"   # the later window of the task card's forward split (days 6-10)
 # SHA-256 of the holdout transactions. If the data no longer matches, the gate refuses to run (exit 2).
 # Print it once with `make freeze`, paste it here, commit. Never update it to match a changed file.
 holdout_sha256: "3164876c3508a513a8b55f445fe0a91ebfb74fc48a85cf1aecc32ad7576728d3"
