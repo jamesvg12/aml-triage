@@ -20,8 +20,8 @@
   holdout_start moved to 2022-09-07, blocked at validate). Attempt 1 failed only because the KAGGLE_API_TOKEN secret was missing.
 
 ## Registry and rollback
-- champion: v2. Rollback test 2026-12-19: scoring run e94e05bb used aml_triage/2, alias moved to v1 (~2 s),
-  scoring run a95531cc used aml_triage/1, alias moved back to v2
+- champion: v2. Rollback test 2026-12-19: rollback 18:05-18:09: alias 2 -> 1, scoring run ccca2407 used aml_triage/1;
+  alias 1 -> 2, scoring run 2f74c79b used aml_triage/2 (earlier test: e94e05bb / a95531cc)
 - Scoring takes 93-122 s per batch, of which 70-87 s is Louvain, a feature the registered model does not use
 
 ## Drift (scripts/drift.py, MLflow run ba1cc94b, commit 38e7ab7)
