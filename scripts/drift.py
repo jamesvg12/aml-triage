@@ -74,6 +74,9 @@ def main(argv=None):
                "accounts": len(tab), "laundering": int(tab.y.sum()), "base_rate": tab.y.mean(),
                "tx": len(d), "tx_laundering_share": d.is_laundering.mean(),
                **{f"psi_{f}": psi(ref[f].values, tab[f].values) for f in top}}
+        row["accounts_vs_ref"] = len(tab) / len(ref)
+        if "pagerank" in top:   # pagerank sums to 1 over the graph, so it scales with 1/accounts: remove that
+            row["psi_pagerank_x_n"] = psi(ref.pagerank.values * len(ref), tab.pagerank.values * len(tab))
         row["psi_max"] = max(row[f"psi_{f}"] for f in top)
         row["psi_mean"] = float(np.mean([row[f"psi_{f}"] for f in top]))
         for k in ["auprc", "precision_at_k"]:
@@ -90,6 +93,9 @@ def main(argv=None):
     a1.plot(x, out.psi_max, color="lightgrey", lw=7, zorder=1, label="max of top features")
     for f in top:
         a1.plot(x, out[f"psi_{f}"], marker="o", lw=1.2, zorder=2, label=f)
+    if "psi_pagerank_x_n" in out:
+        a1.plot(x, out.psi_pagerank_x_n, ls="--", color="black", marker="x", zorder=3, label="pagerank x accounts")
+    a1.set_yscale("symlog", linthresh=0.1)
     a1.axhline(0.1, ls=":", color="grey")
     a1.axhline(0.25, ls="--", color="grey")
     a1.set_ylabel("PSI vs training window")
@@ -111,7 +117,8 @@ def main(argv=None):
     fig_path = ROOT / "docs" / "figures" / "drift.png"
     fig_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(fig_path, dpi=150)
-    print(out[["window", "overlap_days", "base_rate", "psi_max", "psi_mean", "auprc", "precision_at_k"]]
+    print(out[["window", "overlap_days", "accounts_vs_ref", "base_rate", "psi_max", "psi_pagerank_x_n", "auprc",
+               "precision_at_k"]]
           .to_string(index=False, float_format=lambda v: f"{v:.3f}"))
 
     if args.track and os.environ.get("MLFLOW_TRACKING_URI", cfg.mlflow["tracking_uri"]).lower() != "none":
