@@ -89,30 +89,32 @@ def main(argv=None):
     out.to_csv(ROOT / "reports" / "drift.csv", index=False)
 
     x = pd.to_datetime(out.period_end)
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(9, 6.5), sharex=True)
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(11, 6.5), sharex=True)
     a1.plot(x, out.psi_max, color="lightgrey", lw=7, zorder=1, label="max of top features")
     for f in top:
         a1.plot(x, out[f"psi_{f}"], marker="o", lw=1.2, zorder=2, label=f)
     if "psi_pagerank_x_n" in out:
         a1.plot(x, out.psi_pagerank_x_n, ls="--", color="black", marker="x", zorder=3, label="pagerank x accounts")
     a1.set_yscale("symlog", linthresh=0.1)
-    a1.axhline(0.1, ls=":", color="grey")
-    a1.axhline(0.25, ls="--", color="grey")
+    a1.set_yticks([0, 0.1, 0.25, 1, 5])
+    a1.set_yticklabels(["0", "0.1", "0.25", "1", "5"])
+    a1.axhline(0.1, ls=":", color="grey", label="PSI 0.1: watch")
+    a1.axhline(0.25, ls="--", color="grey", label="PSI 0.25: alert level")
     a1.set_ylabel("PSI vs training window")
-    a1.legend(fontsize=7, ncol=2)
+    a1.legend(fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1))
     a1.set_title(f"Input drift and model metric per nightly period ({length}-day trailing window)")
     a2.fill_between(x, out.auprc_low, out.auprc_high, alpha=0.2)
     a2.plot(x, out.auprc, marker="o", label="AUPRC (95 % interval)")
     a2.plot(x, out.precision_at_k, marker="s", label=f"precision@{cfg.analyst_capacity}")
     if cfg.gate_threshold:
         a2.axhline(cfg.gate_threshold, ls="--", color="red", label=f"gate: {cfg.gate_metric} {cfg.gate_threshold:g}")
-    for xi, ov in zip(x, out.overlap_days):
-        text = "training window\n(in-sample)" if ov == length else f"{ov}d overlap"
-        a2.annotate(text, (xi, 0.02), fontsize=7, ha="center")
     a2.set_ylim(0, 1.05)
     a2.set_ylabel("metric")
-    a2.set_xlabel("period end (last day scored)")
-    a2.legend(fontsize=8)
+    a2.set_xlabel("period end (last day scored) and days shared with the training window")
+    a2.legend(fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1))
+    a2.set_xticks(x)
+    a2.set_xticklabels([f"{d:%d %b}\n" + ("training (in-sample)" if ov == length else f"{ov}d overlap")
+                        for d, ov in zip(x, out.overlap_days)])
     fig.tight_layout()
     fig_path = ROOT / "docs" / "figures" / "drift.png"
     fig_path.parent.mkdir(parents=True, exist_ok=True)
