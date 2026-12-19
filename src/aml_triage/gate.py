@@ -183,7 +183,7 @@ def track(model, features, result, cfg, passed) -> str:
                          "gate_metric": cfg.gate_metric, "gate_threshold": cfg.gate_threshold,
                          "gate_passed": str(passed).lower()})
         mlflow.log_dict(result, "gate_result.json")
-        logged = mlflow.lightgbm.log_model(model, name="model", input_example=pd.DataFrame(
+        logged = mlflow.lightgbm.log_model(model, name="model", serialization_format="cloudpickle", input_example=pd.DataFrame(
             np.zeros((2, len(features))), columns=features))
         mlflow.set_tag("model_uri", logged.model_uri)
         Path(LAST_RUN).parent.mkdir(exist_ok=True)
